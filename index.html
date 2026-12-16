@@ -543,7 +543,7 @@
   <!-- 2. 新建 / 编辑列表界面 -->
   <section id="view-create" class="view">
     <header class="topbar">
-      <button type="button" class="btn btn-ghost btn-sm" onclick="cancelCreate()">取消</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="requestBack()">取消</button>
       <h2 id="create-view-title" class="topbar-title">新建人名列表</h2>
       <button type="button" class="btn btn-primary btn-sm" onclick="saveList()">保存</button>
     </header>
@@ -583,7 +583,7 @@
   <!-- 3. 点名/收材料使用界面 -->
   <section id="view-use" class="view">
     <header class="topbar">
-      <button type="button" class="btn btn-ghost btn-sm" onclick="exitUseView()">← 退出</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="requestBack()">← 退出</button>
       <h2 id="use-view-title" class="topbar-title">清点中</h2>
       <button type="button" class="btn btn-success btn-sm" onclick="copyUnchecked()">复制未交</button>
     </header>
@@ -627,6 +627,10 @@
     let searchKeyword = '';
     let filterMode = 'all';
 
+    // 当前视图状态与返回拦截控制
+    let currentView = 'view-home';
+    let lastHomeBackTime = 0;
+
     function init() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -649,7 +653,48 @@
       } catch (e) {
         lists = [];
       }
+
+      // 初始化历史记录基线：在主界面预埋一条历史记录，防止小米全面屏侧滑直接退出 App
+      history.replaceState({ view: 'view-home', guard: true }, '', '#home');
+      history.pushState({ view: 'view-home' }, '', '#home');
+
       renderHome();
+    }
+
+    // 监听安卓侧滑返回 / 物理返回键（popstate）
+    window.addEventListener('popstate', (event) => {
+      // 1. 如果当前在使用界面：侧滑返回 -> 清空打勾状态并返回主界面
+      if (currentView === 'view-use') {
+        performExitUseView();
+        // 重新补回主界面防误退哨兵
+        history.pushState({ view: 'view-home' }, '', '#home');
+        return;
+      }
+
+      // 2. 如果当前在新建/编辑界面：侧滑返回 -> 返回主界面
+      if (currentView === 'view-create') {
+        performCancelCreate();
+        history.pushState({ view: 'view-home' }, '', '#home');
+        return;
+      }
+
+      // 3. 如果已经在主界面：支持“再滑一次退出应用”防误触机制
+      const now = Date.now();
+      if (now - lastHomeBackTime < 2000) {
+        // 2秒内连续侧滑两次，放行退出
+        history.back();
+      } else {
+        lastHomeBackTime = now;
+        showToast('再滑一次退出应用');
+        history.pushState({ view: 'view-home' }, '', '#home');
+      }
+    });
+
+    // 顶部“取消”或“← 退出”按钮统一走浏览器的返回栈，保持状态完全同步
+    function requestBack() {
+      if (currentView !== 'view-home') {
+        history.back();
+      }
     }
 
     function persistLists() {
@@ -664,12 +709,18 @@
       el._timer = setTimeout(() => el.classList.remove('show'), 2000);
     }
 
-    function switchView(viewId) {
+    function switchView(viewId, pushHistory = false) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.getElementById(viewId).classList.add('active');
+      currentView = viewId;
       window.scrollTo(0, 0);
+
+      if (pushHistory && viewId !== 'view-home') {
+        history.pushState({ view: viewId }, '', '#' + viewId);
+      }
     }
 
+    // ================= 主界面 =================
     function renderHome() {
       const grid = document.getElementById('home-list-grid');
       grid.innerHTML = '';
@@ -714,6 +765,7 @@
       }
     }
 
+    // ================= 新建 / 编辑界面 =================
     function openCreateView() {
       editingListId = null;
       draftMembers = [];
@@ -723,7 +775,7 @@
       document.getElementById('batch-name-input').value = '';
       switchAddMode('single');
       renderDraftTags();
-      switchView('view-create');
+      switchView('view-create', true);
     }
 
     function openEditView(id) {
@@ -737,11 +789,13 @@
       document.getElementById('batch-name-input').value = '';
       switchAddMode('single');
       renderDraftTags();
-      switchView('view-create');
+      switchView('view-create', true);
     }
 
-    function cancelCreate() {
-      switchView('view-home');
+    function performCancelCreate() {
+      editingListId = null;
+      draftMembers = [];
+      switchView('view-home', false);
     }
 
     function switchAddMode(mode) {
@@ -843,9 +897,11 @@
 
       persistLists();
       renderHome();
-      switchView('view-home');
+      // 保存后通过 history.back() 退出编辑页，保持历史栈干净
+      history.back();
     }
 
+    // ================= 使用界面 =================
     function enterUseView(id) {
       const target = lists.find(l => l.id === id);
       if (!target) return;
@@ -860,17 +916,17 @@
       document.getElementById('search-clear').style.display = 'none';
       updateFilterTabs();
       renderUseView();
-      switchView('view-use');
+      switchView('view-use', true);
     }
 
-    function exitUseView() {
+    function performExitUseView() {
       activeList = null;
       checkedSet.clear();
       searchKeyword = '';
       filterMode = 'all';
       document.getElementById('search-input').value = '';
       document.getElementById('people-grid').innerHTML = '';
-      switchView('view-home');
+      switchView('view-home', false);
     }
 
     function togglePerson(name) {
