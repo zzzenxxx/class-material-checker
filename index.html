@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>班级材料清点助手</title>
+
+  <!-- PWA Manifest & Theme -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+
+  <!-- iOS Safari PWA 支持 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="材料清点" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --success-border: #86efac;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warning: #d97706;
+      --text-main: #0f172a;
+      --text-sub: #64748b;
+      --border: #e2e8f0;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      padding-top: var(--safe-top);
+      padding-bottom: calc(20px + var(--safe-bottom));
+      min-height: 100vh;
+    }
+
+    .view {
+      display: none;
+      max-width: 640px;
+      margin: 0 auto;
+      min-height: 100vh;
+      flex-direction: column;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* 顶部导航栏 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .topbar-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    .btn-danger-ghost {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    .content {
+      padding: 16px;
+      flex: 1;
+    }
+
+    /* 主界面卡片网格 */
+    .list-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .list-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 118px;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .list-card:active {
+      transform: scale(0.97);
+      border-color: var(--primary);
+    }
+
+    .list-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      line-height: 1.35;
+      word-break: break-all;
+      padding-right: 24px;
+    }
+
+    .list-card-meta {
+      font-size: 13px;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+    }
+
+    .badge-count {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .card-actions {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: #f8fafc;
+      color: var(--text-sub);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      background: #e2e8f0;
+    }
+
+    /* 新建列表虚线卡片 */
+    .new-list-card {
+      border: 2px dashed #cbd5e1;
+      background: rgba(255, 255, 255, 0.6);
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      gap: 6px;
+      box-shadow: none;
+    }
+
+    .new-list-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 24px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 新建/编辑界面表单 */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .form-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .input-box {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      outline: none;
+      background: #f8fafc;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .input-box:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tag-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .name-tag {
+      background: #f1f5f9;
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .name-tag span.del-x {
+      color: #94a3b8;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    /* 使用界面：统计看板 + 搜索框 */
+    .sticky-panel {
+      position: sticky;
+      top: 53px;
+      z-index: 20;
+      background: var(--bg);
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .stat-box.active-filter {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .stat-box.stat-done.active-filter {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .stat-box.stat-todo.active-filter {
+      border-color: var(--warning);
+      background: #fef3c7;
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 36px 9px 12px;
+      font-size: 15px;
+      background: var(--surface);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      background: #e2e8f0;
+      border: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 12px;
+      color: #475569;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* 多行多列人名打卡网格 */
+    .people-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      padding: 14px 16px 30px;
+    }
+
+    @media (min-width: 480px) {
+      .people-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .person-cell {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 6px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 50px;
+      word-break: break-all;
+      transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .person-cell:active {
+      transform: scale(0.94);
+    }
+
+    .person-cell.checked {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #14532d;
+    }
+
+    .check-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 11px;
+      flex-shrink: 0;
+      background: #fff;
+      color: transparent;
+    }
+
+    .person-cell.checked .check-icon {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .highlight-char {
+      color: var(--primary);
+      background: #dbeafe;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+
+    .empty-tip {
+      text-align: center;
+      color: var(--text-sub);
+      padding: 40px 20px;
+      font-size: 14px;
+      grid-column: 1 / -1;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      bottom: calc(28px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. 主界面 -->
+  <section id="view-home" class="view active">
+    <header class="topbar">
+      <h1 class="topbar-title">📋 班级材料清点</h1>
+      <button class="btn btn-primary btn-sm" onclick="openCreateView()">＋ 新建列表</button>
+    </header>
+    <div class="content">
+      <div id="home-list-grid" class="list-grid"></div>
+    </div>
+  </section>
+
+  <!-- 2. 新建 / 编辑列表界面 -->
+  <section id="view-create" class="view">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-sm" onclick="cancelCreate()">取消</button>
+      <h2 id="create-view-title" class="topbar-title">新建人名列表</h2>
+      <button class="btn btn-primary btn-sm" onclick="saveList()">保存</button>
+    </header>
+    <div class="content">
+      <div class="form-card">
+        <label class="form-label" for="list-name-input">列表名称</label>
+        <input id="list-name-input" class="input-box" type="text" placeholder="例如：24级计科1班（42人）" />
+      </div>
+
+      <div class="form-card">
+        <div class="tabs">
+          <button id="tab-single" class="tab-btn active" onclick="switchAddMode('single')">逐个添加</button>
+          <button id="tab-batch" class="tab-btn" onclick="switchAddMode('batch')">批量粘贴（微信接龙/Excel）</button>
+        </div>
+
+        <div id="mode-single">
+          <div class="input-row">
+            <input id="single-name-input" class="input-box" type="text" placeholder="输入姓名后按回车或点添加" onkeydown="if(event.key==='Enter') addSingleName()" />
+            <button class="btn btn-primary" onclick="addSingleName()" style="flex-shrink:0;">添加</button>
+          </div>
+        </div>
+
+        <div id="mode-batch" style="display:none;">
+          <textarea id="batch-name-input" class="input-box" rows="4" placeholder="直接粘贴微信群接龙或名单，支持换行、空格、逗号分隔，自动去除序号（如 1. 张三）"></textarea>
+          <button class="btn btn-primary btn-sm" onclick="addBatchNames()" style="margin-top:8px; width:100%;">一键识别并导入名单</button>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+          <span style="font-size:13px; font-weight:700; color:var(--text-sub);">已添加成员（<span id="draft-count">0</span> 人）</span>
+          <button class="btn btn-danger-ghost btn-sm" onclick="clearDraftNames()">清空</button>
+        </div>
+        <div id="draft-tag-pool" class="tag-pool"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 点名/收材料使用界面 -->
+  <section id="view-use" class="view">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-sm" onclick="exitUseView()">← 退出</button>
+      <h2 id="use-view-title" class="topbar-title">清点中</h2>
+      <button class="btn btn-success btn-sm" onclick="copyUnchecked()">复制未交</button>
+    </header>
+
+    <div class="sticky-panel">
+      <div class="stats-bar">
+        <div id="filter-all" class="stat-box active-filter" onclick="setFilterMode('all')">
+          <div id="stat-total" class="stat-num" style="color:var(--primary);">0</div>
+          <div class="stat-label">总人数</div>
+        </div>
+        <div id="filter-checked" class="stat-box stat-done" onclick="setFilterMode('checked')">
+          <div id="stat-checked" class="stat-num" style="color:var(--success);">0</div>
+          <div class="stat-label">已交 (已勾)</div>
+        </div>
+        <div id="filter-unchecked" class="stat-box stat-todo" onclick="setFilterMode('unchecked')">
+          <div id="stat-unchecked" class="stat-num" style="color:var(--warning);">0</div>
+          <div class="stat-label">未交 (未勾)</div>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <input id="search-input" class="search-input" type="text" placeholder="输入名字中的任意一个字筛选..." oninput="onSearchInput()" />
+        <button id="search-clear" class="search-clear" onclick="clearSearch()">✕</button>
+      </div>
+    </div>
+
+    <div id="people-grid" class="people-grid"></div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'class_material_checker_lists_v1';
+
+    // 持久化数据：列表结构 [{ id, name, members: ['张三', '李四'] }]
+    let lists = [];
+    // 新建/编辑临时状态
+    let editingListId = null;
+    let draftMembers = [];
+
+    // 使用界面临时状态（每次退出即销毁，恢复原状）
+    let activeList = null;
+    let checkedSet = new Set();
+    let searchKeyword = '';
+    let filterMode = 'all'; // 'all' | 'checked' | 'unchecked'
+
+    function init() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          lists = JSON.parse(raw);
+        } else {
+          // 首次使用预置一个示例班级名单，方便立刻体验
+          lists = [
+            {
+              id: 'demo_' + Date.now(),
+              name: '示例班级（点我体验）',
+              members: [
+                '陈浩然', '林思源', '张子涵', '王宇轩', '李欣怡', '刘梓萱',
+                '黄俊杰', '周雨桐', '吴泽宇', '徐嘉怡', '孙明哲', '胡诗涵',
+                '朱博文', '高若溪', '林子墨', '何佳琪', '郭天宇', '马语嫣'
+              ]
+            }
+          ];
+          persistLists();
+        }
+      } catch (e) {
+        lists = [];
+      }
+      renderHome();
+    }
+
+    function persistLists() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lists));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      window.scrollTo(0, 0);
+    }
+
+    // ================= 主界面 =================
+    function renderHome() {
+      const grid = document.getElementById('home-list-grid');
+      grid.innerHTML = '';
+
+      lists.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'list-card';
+        card.onclick = () => enterUseView(item.id);
+
+        card.innerHTML = `
+          <div class="card-actions" onclick="event.stopPropagation()">
+            <button class="icon-btn" title="编辑名单" onclick="openEditView('${item.id}')">✎</button>
+            <button class="icon-btn" title="删除列表" onclick="deleteList('${item.id}')">🗑</button>
+          </div>
+          <div class="list-card-title">${escapeHtml(item.name)}</div>
+          <div class="list-card-meta">
+            <span class="badge-count">${item.members.length} 人</span>
+            <span>点击清点 →</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // 新建列表入口卡片
+      const addCard = document.createElement('div');
+      addCard.className = 'list-card new-list-card';
+      addCard.onclick = openCreateView;
+      addCard.innerHTML = `
+        <div class="new-list-icon">＋</div>
+        <div style="font-size:14px; font-weight:700;">新建人名列表</div>
+      `;
+      grid.appendChild(addCard);
+    }
+
+    function deleteList(id) {
+      const target = lists.find(l => l.id === id);
+      if (!target) return;
+      if (confirm(`确定要删除「${target.name}」吗？`)) {
+        lists = lists.filter(l => l.id !== id);
+        persistLists();
+        renderHome();
+        showToast('已删除列表');
+      }
+    }
+
+    // ================= 新建 / 编辑界面 =================
+    function openCreateView() {
+      editingListId = null;
+      draftMembers = [];
+      document.getElementById('create-view-title').textContent = '新建人名列表';
+      document.getElementById('list-name-input').value = '';
+      document.getElementById('single-name-input').value = '';
+      document.getElementById('batch-name-input').value = '';
+      switchAddMode('single');
+      renderDraftTags();
+      switchView('view-create');
+    }
+
+    function openEditView(id) {
+      const target = lists.find(l => l.id === id);
+      if (!target) return;
+      editingListId = id;
+      draftMembers = [...target.members];
+      document.getElementById('create-view-title').textContent = '编辑人名列表';
+      document.getElementById('list-name-input').value = target.name;
+      document.getElementById('single-name-input').value = '';
+      document.getElementById('batch-name-input').value = '';
+      switchAddMode('single');
+      renderDraftTags();
+      switchView('view-create');
+    }
+
+    function cancelCreate() {
+      switchView('view-home');
+    }
+
+    function switchAddMode(mode) {
+      document.getElementById('tab-single').classList.toggle('active', mode === 'single');
+      document.getElementById('tab-batch').classList.toggle('active', mode === 'batch');
+      document.getElementById('mode-single').style.display = mode === 'single' ? 'block' : 'none';
+      document.getElementById('mode-batch').style.display = mode === 'batch' ? 'block' : 'none';
+    }
+
+    function addSingleName() {
+      const input = document.getElementById('single-name-input');
+      const name = input.value.trim();
+      if (!name) return;
+      if (draftMembers.includes(name)) {
+        showToast(`「${name}」已在列表中`);
+        input.value = '';
+        return;
+      }
+      draftMembers.push(name);
+      input.value = '';
+      input.focus();
+      renderDraftTags();
+    }
+
+    function addBatchNames() {
+      const textarea = document.getElementById('batch-name-input');
+      const raw = textarea.value.trim();
+      if (!raw) return;
+
+      // 按换行、逗号、顿号、制表符切分
+      const tokens = raw.split(/[
+,，、	]+/);
+      let addedCount = 0;
+
+      tokens.forEach(token => {
+        // 清理微信接龙常见前缀（如 "1." "12、" "3)" 等）及首尾空格
+        let cleaned = token.replace(/^\s*\d+[\.\、\)\s]+/, '').trim();
+        if (cleaned && !draftMembers.includes(cleaned)) {
+          draftMembers.push(cleaned);
+          addedCount++;
+        }
+      });
+
+      textarea.value = '';
+      renderDraftTags();
+      showToast(`成功导入 ${addedCount} 人`);
+    }
+
+    function removeDraftName(idx) {
+      draftMembers.splice(idx, 1);
+      renderDraftTags();
+    }
+
+    function clearDraftNames() {
+      if (draftMembers.length === 0) return;
+      draftMembers = [];
+      renderDraftTags();
+    }
+
+    function renderDraftTags() {
+      document.getElementById('draft-count').textContent = draftMembers.length;
+      const pool = document.getElementById('draft-tag-pool');
+      if (draftMembers.length === 0) {
+        pool.innerHTML = '<div style="color:#94a3b8; font-size:13px; padding:12px 0;">暂未添加任何成员，请在上方输入或粘贴名单</div>';
+        return;
+      }
+      pool.innerHTML = draftMembers.map((name, idx) => `
+        <div class="name-tag">
+          <span>${escapeHtml(name)}</span>
+          <span class="del-x" onclick="removeDraftName(${idx})">×</span>
+        </div>
+      `).join('');
+    }
+
+    function saveList() {
+      const listName = document.getElementById('list-name-input').value.trim();
+      if (!listName) {
+        showToast('请先输入列表名称');
+        document.getElementById('list-name-input').focus();
+        return;
+      }
+      if (draftMembers.length === 0) {
+        showToast('请至少添加 1 个名字');
+        return;
+      }
+
+      if (editingListId) {
+        const idx = lists.findIndex(l => l.id === editingListId);
+        if (idx !== -1) {
+          lists[idx].name = listName;
+          lists[idx].members = [...draftMembers];
+        }
+        showToast('列表已更新');
+      } else {
+        lists.unshift({
+          id: 'list_' + Date.now(),
+          name: listName,
+          members: [...draftMembers]
+        });
+        showToast('新建列表成功');
+      }
+
+      persistLists();
+      renderHome();
+      switchView('view-home');
+    }
+
+    // ================= 使用界面 =================
+    function enterUseView(id) {
+      const target = lists.find(l => l.id === id);
+      if (!target) return;
+
+      // 每次进入均初始化为全新未打勾状态
+      activeList = target;
+      checkedSet = new Set();
+      searchKeyword = '';
+      filterMode = 'all';
+
+      document.getElementById('use-view-title').textContent = target.name;
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-clear').style.display = 'none';
+      updateFilterTabs();
+      renderUseView();
+      switchView('view-use');
+    }
+
+    function exitUseView() {
+      // 退出使用界面后清空所有状态，恢复原状
+      activeList = null;
+      checkedSet.clear();
+      searchKeyword = '';
+      filterMode = 'all';
+      document.getElementById('search-input').value = '';
+      document.getElementById('people-grid').innerHTML = '';
+      switchView('view-home');
+    }
+
+    function togglePerson(name) {
+      if (checkedSet.has(name)) {
+        checkedSet.delete(name);
+      } else {
+        checkedSet.add(name);
+      }
+      // 轻触震动反馈（部分安卓机支持）
+      if (navigator.vibrate) {
+        navigator.vibrate(12);
+      }
+      renderUseView();
+    }
+
+    function setFilterMode(mode) {
+      filterMode = mode;
+      updateFilterTabs();
+      renderUseView();
+    }
+
+    function updateFilterTabs() {
+      document.getElementById('filter-all').classList.toggle('active-filter', filterMode === 'all');
+      document.getElementById('filter-checked').classList.toggle('active-filter', filterMode === 'checked');
+      document.getElementById('filter-unchecked').classList.toggle('active-filter', filterMode === 'unchecked');
+    }
+
+    function onSearchInput() {
+      const input = document.getElementById('search-input');
+      searchKeyword = input.value.trim();
+      document.getElementById('search-clear').style.display = searchKeyword ? 'flex' : 'none';
+      renderUseView();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('search-input');
+      input.value = '';
+      searchKeyword = '';
+      document.getElementById('search-clear').style.display = 'none';
+      renderUseView();
+    }
+
+    function renderUseView() {
+      if (!activeList) return;
+      const total = activeList.members.length;
+      const checkedCount = checkedSet.size;
+      const uncheckedCount = total - checkedCount;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-checked').textContent = checkedCount;
+      document.getElementById('stat-unchecked').textContent = uncheckedCount;
+
+      const grid = document.getElementById('people-grid');
+      const filtered = activeList.members.filter(name => {
+        const isChecked = checkedSet.has(name);
+        if (filterMode === 'checked' && !isChecked) return false;
+        if (filterMode === 'unchecked' && isChecked) return false;
+        if (searchKeyword && !name.includes(searchKeyword)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="empty-tip">没有找到匹配的同学</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(name => {
+        const isChecked = checkedSet.has(name);
+        const displayHtml = highlightName(name, searchKeyword);
+        return `
+          <div class="person-cell ${isChecked ? 'checked' : ''}" onclick="togglePerson('${escapeJsStr(name)}')">
+            <span class="check-icon">${isChecked ? '✓' : ''}</span>
+            <span>${displayHtml}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyUnchecked() {
+      if (!activeList) return;
+      const unchecked = activeList.members.filter(name => !checkedSet.has(name));
+      if (unchecked.length === 0) {
+        showToast('太棒了，全员已交齐！');
+        return;
+      }
+      const text = `【${activeList.name}】未交名单（共${unchecked.length}人）：
+` + unchecked.map(n => `@${n}`).join(' ');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(`已复制 ${unchecked.length} 位未交同学名单`);
+        }).catch(() => fallbackCopy(text, unchecked.length));
+      } else {
+        fallbackCopy(text, unchecked.length);
+      }
+    }
+
+    function fallbackCopy(text, count) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`已复制 ${count} 位未交同学名单`);
+    }
+
+    function highlightName(name, kw) {
+      if (!kw) return escapeHtml(name);
+      const escapedName = escapeHtml(name);
+      const escapedKw = escapeHtml(kw);
+      return escapedName.split(escapedKw).join(`<span class="highlight-char">${escapedKw}</span>`);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function escapeJsStr(str) {
+      return str.replace(/\/g, '\\').replace(/'/g, "\'");
+    }
+
+    // 注册 PWA Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
