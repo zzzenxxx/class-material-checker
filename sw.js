@@ -1,4 +1,4 @@
-const CACHE_NAME = 'class-checker-pwa-v1';
+const CACHE_NAME = 'class-checker-pwa-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -7,7 +7,6 @@ const ASSETS_TO_CACHE = [
   './icon-512.png'
 ];
 
-// 安装阶段：预缓存所有核心资源
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -17,7 +16,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// 激活阶段：清理旧版本缓存
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -31,7 +29,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// 请求拦截：优先走缓存（离线秒开），同时后台更新缓存（Stale-While-Revalidate）
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 

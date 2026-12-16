@@ -5,11 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>班级材料清点助手</title>
 
-  <!-- PWA Manifest & Theme -->
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2563eb" />
 
-  <!-- iOS Safari PWA 支持 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="材料清点" />
@@ -69,7 +67,6 @@
       display: flex;
     }
 
-    /* 顶部导航栏 */
     .topbar {
       position: sticky;
       top: 0;
@@ -144,7 +141,6 @@
       flex: 1;
     }
 
-    /* 主界面卡片网格 */
     .list-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -178,7 +174,7 @@
       margin-bottom: 6px;
       line-height: 1.35;
       word-break: break-all;
-      padding-right: 24px;
+      padding-right: 56px;
     }
 
     .list-card-meta {
@@ -225,7 +221,6 @@
       background: #e2e8f0;
     }
 
-    /* 新建列表虚线卡片 */
     .new-list-card {
       border: 2px dashed #cbd5e1;
       background: rgba(255, 255, 255, 0.6);
@@ -249,7 +244,6 @@
       justify-content: center;
     }
 
-    /* 新建/编辑界面表单 */
     .form-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -342,7 +336,6 @@
       padding: 0 2px;
     }
 
-    /* 使用界面：统计看板 + 搜索框 */
     .sticky-panel {
       position: sticky;
       top: 53px;
@@ -432,7 +425,6 @@
       cursor: pointer;
     }
 
-    /* 多行多列人名打卡网格 */
     .people-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -511,7 +503,6 @@
       grid-column: 1 / -1;
     }
 
-    /* Toast 提示 */
     .toast {
       position: fixed;
       bottom: calc(28px + var(--safe-bottom));
@@ -542,7 +533,7 @@
   <section id="view-home" class="view active">
     <header class="topbar">
       <h1 class="topbar-title">📋 班级材料清点</h1>
-      <button class="btn btn-primary btn-sm" onclick="openCreateView()">＋ 新建列表</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openCreateView()">＋ 新建列表</button>
     </header>
     <div class="content">
       <div id="home-list-grid" class="list-grid"></div>
@@ -552,9 +543,9 @@
   <!-- 2. 新建 / 编辑列表界面 -->
   <section id="view-create" class="view">
     <header class="topbar">
-      <button class="btn btn-ghost btn-sm" onclick="cancelCreate()">取消</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="cancelCreate()">取消</button>
       <h2 id="create-view-title" class="topbar-title">新建人名列表</h2>
-      <button class="btn btn-primary btn-sm" onclick="saveList()">保存</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="saveList()">保存</button>
     </header>
     <div class="content">
       <div class="form-card">
@@ -564,25 +555,25 @@
 
       <div class="form-card">
         <div class="tabs">
-          <button id="tab-single" class="tab-btn active" onclick="switchAddMode('single')">逐个添加</button>
-          <button id="tab-batch" class="tab-btn" onclick="switchAddMode('batch')">批量粘贴（微信接龙/Excel）</button>
+          <button type="button" id="tab-single" class="tab-btn active" onclick="switchAddMode('single')">逐个添加</button>
+          <button type="button" id="tab-batch" class="tab-btn" onclick="switchAddMode('batch')">批量粘贴（微信接龙/Excel）</button>
         </div>
 
         <div id="mode-single">
           <div class="input-row">
             <input id="single-name-input" class="input-box" type="text" placeholder="输入姓名后按回车或点添加" onkeydown="if(event.key==='Enter') addSingleName()" />
-            <button class="btn btn-primary" onclick="addSingleName()" style="flex-shrink:0;">添加</button>
+            <button type="button" class="btn btn-primary" onclick="addSingleName()" style="flex-shrink:0;">添加</button>
           </div>
         </div>
 
         <div id="mode-batch" style="display:none;">
           <textarea id="batch-name-input" class="input-box" rows="4" placeholder="直接粘贴微信群接龙或名单，支持换行、空格、逗号分隔，自动去除序号（如 1. 张三）"></textarea>
-          <button class="btn btn-primary btn-sm" onclick="addBatchNames()" style="margin-top:8px; width:100%;">一键识别并导入名单</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="addBatchNames()" style="margin-top:8px; width:100%;">一键识别并导入名单</button>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
           <span style="font-size:13px; font-weight:700; color:var(--text-sub);">已添加成员（<span id="draft-count">0</span> 人）</span>
-          <button class="btn btn-danger-ghost btn-sm" onclick="clearDraftNames()">清空</button>
+          <button type="button" class="btn btn-danger-ghost btn-sm" onclick="clearDraftNames()">清空</button>
         </div>
         <div id="draft-tag-pool" class="tag-pool"></div>
       </div>
@@ -592,9 +583,9 @@
   <!-- 3. 点名/收材料使用界面 -->
   <section id="view-use" class="view">
     <header class="topbar">
-      <button class="btn btn-ghost btn-sm" onclick="exitUseView()">← 退出</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="exitUseView()">← 退出</button>
       <h2 id="use-view-title" class="topbar-title">清点中</h2>
-      <button class="btn btn-success btn-sm" onclick="copyUnchecked()">复制未交</button>
+      <button type="button" class="btn btn-success btn-sm" onclick="copyUnchecked()">复制未交</button>
     </header>
 
     <div class="sticky-panel">
@@ -615,7 +606,7 @@
 
       <div class="search-wrap">
         <input id="search-input" class="search-input" type="text" placeholder="输入名字中的任意一个字筛选..." oninput="onSearchInput()" />
-        <button id="search-clear" class="search-clear" onclick="clearSearch()">✕</button>
+        <button type="button" id="search-clear" class="search-clear" onclick="clearSearch()">✕</button>
       </div>
     </div>
 
@@ -627,17 +618,14 @@
   <script>
     const STORAGE_KEY = 'class_material_checker_lists_v1';
 
-    // 持久化数据：列表结构 [{ id, name, members: ['张三', '李四'] }]
     let lists = [];
-    // 新建/编辑临时状态
     let editingListId = null;
     let draftMembers = [];
 
-    // 使用界面临时状态（每次退出即销毁，恢复原状）
     let activeList = null;
     let checkedSet = new Set();
     let searchKeyword = '';
-    let filterMode = 'all'; // 'all' | 'checked' | 'unchecked'
+    let filterMode = 'all';
 
     function init() {
       try {
@@ -645,7 +633,6 @@
         if (raw) {
           lists = JSON.parse(raw);
         } else {
-          // 首次使用预置一个示例班级名单，方便立刻体验
           lists = [
             {
               id: 'demo_' + Date.now(),
@@ -683,7 +670,6 @@
       window.scrollTo(0, 0);
     }
 
-    // ================= 主界面 =================
     function renderHome() {
       const grid = document.getElementById('home-list-grid');
       grid.innerHTML = '';
@@ -695,8 +681,8 @@
 
         card.innerHTML = `
           <div class="card-actions" onclick="event.stopPropagation()">
-            <button class="icon-btn" title="编辑名单" onclick="openEditView('${item.id}')">✎</button>
-            <button class="icon-btn" title="删除列表" onclick="deleteList('${item.id}')">🗑</button>
+            <button type="button" class="icon-btn" title="编辑名单" onclick="openEditView('${item.id}')">✎</button>
+            <button type="button" class="icon-btn" title="删除列表" onclick="deleteList('${item.id}')">🗑</button>
           </div>
           <div class="list-card-title">${escapeHtml(item.name)}</div>
           <div class="list-card-meta">
@@ -707,7 +693,6 @@
         grid.appendChild(card);
       });
 
-      // 新建列表入口卡片
       const addCard = document.createElement('div');
       addCard.className = 'list-card new-list-card';
       addCard.onclick = openCreateView;
@@ -729,7 +714,6 @@
       }
     }
 
-    // ================= 新建 / 编辑界面 =================
     function openCreateView() {
       editingListId = null;
       draftMembers = [];
@@ -787,13 +771,10 @@
       const raw = textarea.value.trim();
       if (!raw) return;
 
-      // 按换行、逗号、顿号、制表符切分
-      const tokens = raw.split(/[
-,，、	]+/);
+      const tokens = raw.split(/[\n,，、\t]+/);
       let addedCount = 0;
 
       tokens.forEach(token => {
-        // 清理微信接龙常见前缀（如 "1." "12、" "3)" 等）及首尾空格
         let cleaned = token.replace(/^\s*\d+[\.\、\)\s]+/, '').trim();
         if (cleaned && !draftMembers.includes(cleaned)) {
           draftMembers.push(cleaned);
@@ -865,12 +846,10 @@
       switchView('view-home');
     }
 
-    // ================= 使用界面 =================
     function enterUseView(id) {
       const target = lists.find(l => l.id === id);
       if (!target) return;
 
-      // 每次进入均初始化为全新未打勾状态
       activeList = target;
       checkedSet = new Set();
       searchKeyword = '';
@@ -885,7 +864,6 @@
     }
 
     function exitUseView() {
-      // 退出使用界面后清空所有状态，恢复原状
       activeList = null;
       checkedSet.clear();
       searchKeyword = '';
@@ -901,7 +879,6 @@
       } else {
         checkedSet.add(name);
       }
-      // 轻触震动反馈（部分安卓机支持）
       if (navigator.vibrate) {
         navigator.vibrate(12);
       }
@@ -978,8 +955,7 @@
         showToast('太棒了，全员已交齐！');
         return;
       }
-      const text = `【${activeList.name}】未交名单（共${unchecked.length}人）：
-` + unchecked.map(n => `@${n}`).join(' ');
+      const text = `【${activeList.name}】未交名单（共${unchecked.length}人）：\n` + unchecked.map(n => `@${n}`).join(' ');
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
           showToast(`已复制 ${unchecked.length} 位未交同学名单`);
@@ -1013,10 +989,9 @@
     }
 
     function escapeJsStr(str) {
-      return str.replace(/\/g, '\\').replace(/'/g, "\'");
+      return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
-    // 注册 PWA Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
